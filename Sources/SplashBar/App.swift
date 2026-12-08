@@ -124,8 +124,14 @@ final class Monitor: ObservableObject {
     var isRunning: Bool { if case .running = state { return true }; return false }
 }
 
+/// 從 Finder／Launchpad 再次打開已在執行的 SplashBar 時，不要自動開出設定視窗。
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { false }
+}
+
 @main
 struct SplashBarApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @StateObject private var monitor = Monitor()
     @AppStorage("memoryDisplay") private var display: MemoryDisplay = .percent
 
@@ -135,6 +141,8 @@ struct SplashBarApp: App {
         }
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
+        // 上次結束時設定視窗開著，macOS 會在下次啟動時把它還原；狀態列程式不需要這個行為
+        .restorationBehavior(.disabled)
 
         MenuBarExtra {
             PanelView().environmentObject(monitor)
