@@ -103,6 +103,14 @@ struct SplashConfig: Codable, Equatable {
         SplashProfile(name: name, executable: executable, arguments: arguments, port: port)
     }
 
+    /// 設定裡的模型名稱：有 --served-model-name 用它，否則用 --model。
+    var modelName: String? {
+        for flag in ["--served-model-name", "--model"] {
+            if let i = arguments.firstIndex(of: flag), i + 1 < arguments.count { return arguments[i + 1] }
+        }
+        return nil
+    }
+
     /// 找不到或不可執行時回傳錯誤訊息。
     var executableProblem: String? {
         Self.executableProblem(executable)

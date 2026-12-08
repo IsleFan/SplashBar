@@ -4,6 +4,8 @@ import SwiftUI
 final class Monitor: ObservableObject {
     @Published var state: SplashService.State = .notLoaded
     @Published var apiReady = false
+    /// API 回報的模型名稱（執行中才有）。
+    @Published var runningModel: String?
     @Published var memory = MemorySnapshot.read()
     @Published var splashFootprint: UInt64?
     @Published var busy = false
@@ -43,10 +45,13 @@ final class Monitor: ObservableObject {
         memory = MemorySnapshot.read()
         if case .running(let pid) = state {
             splashFootprint = MemorySnapshot.treeFootprint(pid: pid)
-            apiReady = await SplashService.apiReady(port: config.port)
+            let api = await SplashService.apiStatus(port: config.port)
+            apiReady = api.ready
+            runningModel = api.model
         } else {
             splashFootprint = nil
             apiReady = false
+            runningModel = nil
         }
     }
 
@@ -172,6 +177,9 @@ struct PanelView: View {
             if let err = m.serviceError {
                 Text(err).font(.caption).foregroundStyle(.red).lineLimit(4)
             }
+            if let model = m.runningModel ?? m.config.modelName {
+                row("模型", model)
+            }
             if m.isRunning {
                 row("Port", "\(m.config.port)")
                 row("Splash 占用", m.splashFootprint.map(formatGB) ?? "—")
@@ -233,7 +241,7 @@ struct PanelView: View {
         HStack {
             Text(k).foregroundStyle(.secondary)
             Spacer()
-            Text(v).monospacedDigit()
+            Text(v).monospacedDigit().lineLimit(1).truncationMode(.middle).textSelection(.enabled)
         }
     }
 }

@@ -100,12 +100,15 @@ enum SplashService {
         _ = run(["kill", "SIGTERM", target])
     }
 
-    /// API 有回應才算就緒（模型載入期間程序已在跑，但 API 還沒起來）。
-    static func apiReady(port: Int) async -> Bool {
+    /// 查 /v1/models：有回應才算就緒（模型載入期間程序已在跑，但 API 還沒起來），
+    /// 並取第一個模型 id（即 API 對外的模型名稱）。
+    static func apiStatus(port: Int) async -> (ready: Bool, model: String?) {
         var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/v1/models")!)
         req.timeoutInterval = 1
-        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return false }
-        return (resp as? HTTPURLResponse)?.statusCode == 200
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return (false, nil) }
+        struct Models: Decodable { struct M: Decodable { let id: String }; let data: [M] }
+        return (true, (try? JSONDecoder().decode(Models.self, from: data))?.data.first?.id)
     }
 
     /// 目前在 port 上 LISTEN 的程序（pid, 名稱）；沒有則回 nil。
