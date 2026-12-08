@@ -122,14 +122,23 @@ open /Applications/SplashBar.app
 | `--mmproj` | `~/models/Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf`（視覺） |
 | `--draft-model` | `~/models/Qwen4-35B-A3B-Dflash2`（DFlash2 draft 資料夾） |
 
-下載指令（Q8_0 模型約 59 GB、mmproj 約 0.9 GB、draft 約 0.8 GB）：
+下載指令：
 
 ```bash
+# 模型 Q8_0（59.4 GB）
 hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
-  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" --include "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf" \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" \
   --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+
+# 視覺 mmproj BF16（903 MB）
+hf download hf://synthetic0x/Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+
+# DFlash2 draft（790 MB）
 hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
 ```
+
+三個合計約 61 GB。mmproj 要放在跟模型同一個資料夾，才會對上 profile 裡 `--mmproj` 的路徑。
 
 模型來源：[synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF)、[RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)。記憶體較少可改用同一個 repo 的 Q6_K 或 Q4_K_M，並修改 `--model-dir` 的檔名。
 
@@ -250,11 +259,20 @@ Click the menu bar icon → **服務設定… (Service settings)**, load a profi
 `examples/profiles/MacBook Pro M5 Max 128G.json` is the author's daily setup on a MacBook Pro M5 Max with 128 GB: a local Qwen4-35B-A3B (Heretic fine-tune, Q8_0 GGUF) with vision and a DFlash2 draft. Put these files under `~/models` first: `Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf` (`--model-dir`), `Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf` (`--mmproj`) and the `Qwen4-35B-A3B-Dflash2` folder (`--draft-model`). It caps Metal memory at 48 GB, keeps a 64 GB persistent SSD cache, allows 500K tokens of context, uses BF16 KV and exact cached states, and defaults to low reasoning effort with a 4096-token thinking budget. With the model loaded Splash uses about 41 GB (about 20 GB of the 59 GB Q8_0 file, the PLE table, streams from the SSD); after 10 idle minutes it releases the weights and drops to about 5 GB, reloading in about 4 s on the next request. On smaller Macs lower `--max-memory` and `--max-context`, or use a Q4 quantization.
 
 ```bash
+# Model, Q8_0 (59.4 GB)
 hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
-  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" --include "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf" \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" \
   --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+
+# Vision projector, mmproj BF16 (903 MB)
+hf download hf://synthetic0x/Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+
+# DFlash2 draft (790 MB)
 hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
 ```
+
+About 61 GB in total. Keep the mmproj next to the model so it matches the profile's `--mmproj` path.
 
 Sources: [synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF), [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2). Some settings are based on [this Mac field test](https://lifecheatslab.com/qwen4-35b-uncensored-mac-local-test/) (Traditional Chinese) by AI Agent 研究所.
 
