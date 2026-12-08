@@ -16,6 +16,10 @@ A macOS menu bar app that runs the [Splash](https://github.com/incoai/splash) lo
 
 SplashBar 是 macOS 狀態列小程式，把 [Splash](https://github.com/incoai/splash) 本機 LLM 伺服器註冊成背景服務（LaunchAgent），讓你用滑鼠就能開關、切換啟動參數，同時監看統一記憶體。
 
+### 為什麼做這個
+
+Splash 設成背景服務後，每次開關都要打開終端機打 `launchctl` 指令，很麻煩。大模型又很吃記憶體，常常想順便看一下現在用了多少、Splash 有沒有在跑、模型載入好了沒。所以做了這個狀態列小程式：點一下就能開關 Splash，抬頭就能看到記憶體用量和 Splash 狀態。
+
 ### 功能
 
 - **服務管理**：註冊、啟動、停止、套用設定、解除註冊，不必再寫 shell 腳本或 `launchctl` 指令
@@ -101,14 +105,57 @@ open /Applications/SplashBar.app
 
 `./build.sh --no-install` 只編譯到 `build/`，不安裝。
 
-### 4. 使用
+### 4. 使用方法
 
-1. 點狀態列圖示 →「服務設定…」
-2. 選一個 profile 按「載入」（第一次啟動會自動建立範例 profile），或直接編輯執行檔、Port、參數（一行一個 flag）
-3. 按「儲存並註冊」，回到面板打開開關就會啟動 Splash
-4. 之後改參數按「儲存並套用」，正在執行的 Splash 會自動重新啟動
+**第一次設定**
 
-`examples/profiles/` 有範例 profile，用「匯入 profile…」載入。
+1. 打開 SplashBar，狀態列會出現水滴圖示，點它打開面板
+2. 按「服務設定…」，在 Profile 選一個按「載入」（第一次啟動會自動建立範例 profile；`examples/profiles/` 的範例可以用「匯入 profile…」載入），或直接編輯執行檔、Port、參數
+3. 按「儲存並註冊」，SplashBar 會把 Splash 註冊成背景服務
+4. 回到面板打開 Splash 右邊的開關，就會開始啟動。水滴變成黃色空心代表模型載入中，變成青色實心就可以用了
+
+**日常使用**
+
+- 開關 Splash：點狀態列圖示，切換面板最上面的開關
+- 換模型或改參數：「服務設定…」→ 載入另一個 profile 或修改參數 →「儲存並套用」，正在執行的 Splash 會自動重新啟動
+- 看 Splash 輸出：面板的「開啟 Log」
+
+### 畫面說明
+
+**狀態列**
+
+![狀態列](docs/menubar.png)
+
+水滴是 Splash 狀態，外圈是記憶體使用率，右邊文字是使用率（可在面板切換成已用 GB）。顏色意思見下方「圖示說明」。
+
+**面板**（點狀態列圖示）
+
+<img src="docs/panel.png" width="300" alt="面板">
+
+| 區塊 | 說明 |
+| --- | --- |
+| Splash 列 | 狀態燈與文字（已停止／啟動中／執行中），右邊開關啟動或停止 Splash |
+| 模型 | 執行中顯示 API 回報的模型名稱；停止時顯示設定裡的名稱 |
+| Port、Splash 佔用 | 目前的 port，以及 Splash 所有程序加起來佔用的記憶體 |
+| 統一記憶體 | 整台 Mac 的已使用量、聯動（被鎖定，主要是 GPU 用的模型權重）、已壓縮，以及 macOS 判斷的記憶體壓力 |
+| 狀態列顯示 | 狀態列文字顯示百分比或 GB |
+| 登入時自動開啟 | 登入 macOS 時自動開 SplashBar |
+| 按鈕 | 服務設定…、開啟 Log、結束 SplashBar（不會停止 Splash） |
+
+需要處理的事會以橘色或紅色顯示在面板上，例如「服務設定已變更」（按「套用設定」）、找不到 splash 執行檔、port 被其他程式佔用。
+
+**服務設定視窗**
+
+<img src="docs/settings.png" width="640" alt="服務設定">
+
+| 區塊 | 說明 |
+| --- | --- |
+| Profile | 選擇 profile 後可「載入」到下面的欄位、「設為預設」、「刪除」；「另存為 profile…」把目前欄位存成新 profile；「匯入 profile…」載入 JSON 檔 |
+| 執行檔 | splash 的路徑，找不到時欄位下方會顯示紅字 |
+| Port | Splash API 的 port（預設 8000） |
+| 參數 | `splash` 後面的參數，一行一個 flag，可用 `$HOME` 或 `~` |
+| 登入時自動啟動 Splash | 登入 macOS 時直接啟動 Splash（RunAtLoad） |
+| 按鈕 | 「儲存」只存設定；「儲存並套用」會重新註冊服務並重啟 Splash；「解除註冊…」停止並移除服務 |
 
 ### 範例：MacBook Pro M5 Max 128 GB 的 profile
 
@@ -187,6 +234,10 @@ hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Df
 
 ## English
 
+### Why
+
+With Splash running as a background service, every start or stop meant opening a terminal and typing `launchctl` commands. Large models also eat memory, so I kept wanting to check how much is in use, whether Splash is running and whether the model has finished loading. SplashBar puts all of that in the menu bar: one click to switch Splash on or off, and memory and Splash status always in view.
+
 ### Features
 
 - **Service management** – register, start, stop, apply settings and unregister Splash as a LaunchAgent, no shell scripts or `launchctl` needed
@@ -252,7 +303,48 @@ open /Applications/SplashBar.app
 
 ### 4. Use it
 
-Click the menu bar icon → **服務設定… (Service settings)**, load a profile or edit the executable, port and arguments (one flag per line), then **儲存並註冊 (Save & register)**. Turn on the switch in the panel to start Splash. Example profiles are in `examples/profiles/`. The UI is in Traditional Chinese.
+The UI is in Traditional Chinese; English names are given in brackets below.
+
+**First run**
+
+1. Open SplashBar and click the drop icon in the menu bar to open the panel
+2. Click **服務設定… (Service settings)**, pick a profile and click **載入 (Load)** (an example profile is created on first launch; import the ones in `examples/profiles/` with **匯入 profile… (Import profile)**), or edit the executable, port and arguments directly
+3. Click **儲存並註冊 (Save & register)** to register Splash as a background service
+4. Turn on the switch next to Splash in the panel. The drop turns hollow yellow while the model loads and solid teal when it's ready
+
+**Day to day**
+
+- Start or stop Splash with the switch at the top of the panel
+- To change model or flags: Service settings → load another profile or edit → **儲存並套用 (Save & apply)**; a running Splash restarts automatically
+- **開啟 Log (Open log)** shows Splash's output
+
+### Screens
+
+**Menu bar** – the drop shows Splash's state, the ring shows memory usage, and the text shows usage in % or GB.
+
+![menu bar](docs/menubar.png)
+
+**Panel**
+
+<img src="docs/panel.png" width="300" alt="panel">
+
+- **Splash row** – status light and text (stopped / starting / running) and the on/off switch
+- **模型 (Model)** – the model name reported by the API while running, or from your settings when stopped
+- **Port, Splash 占用 (Splash memory)** – the port, and memory used by all Splash processes
+- **統一記憶體 (Unified memory)** – used, wired (locked, mostly GPU model weights), compressed, and macOS memory pressure
+- **狀態列顯示 (Menu bar shows)** – % or GB; **登入時自動開啟 (Open at login)** – launch SplashBar at login
+- Buttons: Service settings, Open log, Quit SplashBar (Splash keeps running)
+
+Things that need attention appear in orange or red: settings not yet applied (**套用設定 / Apply settings**), a missing `splash` executable, or a port used by another program.
+
+**Service settings**
+
+<img src="docs/settings.png" width="640" alt="service settings">
+
+- **Profile** – load, set as default, delete, save the current fields as a profile, or import a JSON profile
+- **執行檔 (Executable)**, **Port**, **參數 (Arguments)** – one flag per line, `$HOME` and `~` allowed
+- **登入時自動啟動 Splash (Start Splash at login)** – RunAtLoad
+- **儲存 (Save)** stores settings only; **儲存並套用 (Save & apply)** re-registers the service and restarts Splash; **解除註冊… (Unregister)** stops and removes the service
 
 ### Example: MacBook Pro M5 Max 128 GB profile
 
