@@ -55,19 +55,23 @@ splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M
 
 **方法 B：自己下載到本機資料夾（離線使用、自訂量化版）**
 
-用 Hugging Face CLI（`pip install -U huggingface_hub`，指令是 `hf`）只下載需要的量化檔：
+用 Hugging Face CLI（`pip install -U huggingface_hub`，指令是 `hf`）只下載需要的量化檔。以 [Qwen4-35B-A3B Heretic](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF) 的 Q8_0（約 59 GB）為例：
 
 ```bash
-hf download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" --local-dir ~/models/Qwen4-35B-A3B-GGUF
+hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
 ```
 
 然後在 profile 裡用 `--model-dir` 指向下載的 `.gguf` 檔，`--model` 則是 API 回報的名稱：
 
 ```
 serve
---model local/qwen4
---model-dir $HOME/models/Qwen4-35B-A3B-GGUF/<下載的檔名>.gguf
+--model local/qwen4-heretic
+--model-dir $HOME/models/Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf
 ```
+
+同一個 repo 還有 Q6_K、Q4_K_M 等較小的版本，把 `--include` 和 `--model-dir` 的檔名換掉即可。
 
 要視覺功能就再加 `--mmproj <mmproj 檔案>`；不寫 `--draft-model` 時，Splash 會用 Hub 快取裡該模型家族的 draft。詳見 [local model files](https://github.com/incoai/splash/blob/main/docs/models.md#local-model-files)。
 
@@ -122,7 +126,7 @@ open /Applications/SplashBar.app
 
 ```bash
 hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
-  Qwen4-35B-A3B-Heretic-Q8_0.gguf mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" --include "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf" \
   --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
 hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
 ```
@@ -206,11 +210,23 @@ Open <http://127.0.0.1:8000> once it prints `Ready`, then stop it with Ctrl+C an
 
 **Option B – download files yourself** (offline use, custom quantizations) with the Hugging Face CLI (`pip install -U huggingface_hub`):
 
+Example with the [Qwen4-35B-A3B Heretic](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF) Q8_0 GGUF (about 59 GB):
+
 ```bash
-hf download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" --local-dir ~/models/Qwen4-35B-A3B-GGUF
+hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
 ```
 
-Then point a profile at the `.gguf` file with `--model-dir`; `--model` becomes the name the API reports. See [local model files](https://github.com/incoai/splash/blob/main/docs/models.md#local-model-files).
+Then point a profile at the `.gguf` file with `--model-dir`; `--model` becomes the name the API reports:
+
+```
+serve
+--model local/qwen4-heretic
+--model-dir $HOME/models/Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf
+```
+
+The same repo also has smaller quantizations such as Q6_K and Q4_K_M. See [local model files](https://github.com/incoai/splash/blob/main/docs/models.md#local-model-files).
 
 ### 3. Install SplashBar
 
@@ -235,7 +251,7 @@ Click the menu bar icon → **服務設定… (Service settings)**, load a profi
 
 ```bash
 hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
-  Qwen4-35B-A3B-Heretic-Q8_0.gguf mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --include "Qwen4-35B-A3B-Heretic-Q8_0.gguf" --include "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf" \
   --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
 hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
 ```
