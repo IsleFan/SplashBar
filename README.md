@@ -48,7 +48,7 @@ splash --version
 `--model` 指定 Hugging Face 上的模型，冒號後面是 GGUF 量化版本。第一次啟動會自動下載模型和對應的 DFlash2 draft，之後重複使用：
 
 ```bash
-splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
+splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M
 ```
 
 看到 `Ready` 後打開 <http://127.0.0.1:8000> 就能聊天。確認沒問題後按 Ctrl+C 停掉，改由 SplashBar 管理。支援的模型見 [Splash 的 Models 說明](https://github.com/incoai/splash#models)。
@@ -157,7 +157,7 @@ brew install incoai/tap/splash
 **Option A – let Splash download it.** Pass a Hugging Face repo with a GGUF variant after `:`. The first run downloads the model and its matching DFlash2 draft:
 
 ```bash
-splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
+splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M
 ```
 
 Open <http://127.0.0.1:8000> once it prints `Ready`, then stop it with Ctrl+C and let SplashBar take over. See the [supported models](https://github.com/incoai/splash#models).
