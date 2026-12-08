@@ -118,6 +118,17 @@ open /Applications/SplashBar.app
 | `--mmproj` | `~/models/Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf`（視覺） |
 | `--draft-model` | `~/models/Qwen4-35B-A3B-Dflash2`（DFlash2 draft 資料夾） |
 
+下載指令（Q8_0 模型約 59 GB、mmproj 約 0.9 GB、draft 約 0.8 GB）：
+
+```bash
+hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
+  Qwen4-35B-A3B-Heretic-Q8_0.gguf mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
+```
+
+模型來源：[synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF)、[RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)。記憶體較少可改用同一個 repo 的 Q6_K 或 Q4_K_M，並修改 `--model-dir` 的檔名。
+
 參數說明：
 
 | 參數 | 作用 |
@@ -134,6 +145,8 @@ open /Applications/SplashBar.app
 | `--thinking-token-budget 4096` | 思考最多 4096 tokens |
 
 在這台機器上 Splash 實際佔用約 41 GB，系統總使用量約 72 GB。記憶體較小的 Mac 請調低 `--max-memory`、`--max-context`，或改用 Q4 量化版。用「匯入 profile…」選這個檔案即可載入。
+
+> 備註：部分設定參考自 AI Agent 研究所〈[Qwen 4 無審查模型 Mac 實測](https://lifecheatslab.com/qwen4-35b-uncensored-mac-local-test/)〉。
 
 ### 圖示說明
 
@@ -219,6 +232,15 @@ Click the menu bar icon → **服務設定… (Service settings)**, load a profi
 ### Example: MacBook Pro M5 Max 128 GB profile
 
 `examples/profiles/MacBook Pro M5 Max 128G.json` is the author's daily setup on a MacBook Pro M5 Max with 128 GB: a local Qwen4-35B-A3B (Heretic fine-tune, Q8_0 GGUF) with vision and a DFlash2 draft. Put these files under `~/models` first: `Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf` (`--model-dir`), `Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf` (`--mmproj`) and the `Qwen4-35B-A3B-Dflash2` folder (`--draft-model`). It caps Metal memory at 48 GB, keeps a 64 GB persistent SSD cache, allows 500K tokens of context, uses BF16 KV and exact cached states, and defaults to low reasoning effort with a 4096-token thinking budget. Splash uses about 41 GB with it. On smaller Macs lower `--max-memory` and `--max-context`, or use a Q4 quantization.
+
+```bash
+hf download synthetic0x/Qwen4-35B-A3B-Heretic-GGUF \
+  Qwen4-35B-A3B-Heretic-Q8_0.gguf mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf \
+  --local-dir ~/models/Qwen4-35B-A3B-Heretic-GGUF
+hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Dflash2
+```
+
+Sources: [synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF), [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2). Some settings are based on [this Mac field test](https://lifecheatslab.com/qwen4-35b-uncensored-mac-local-test/) (Traditional Chinese) by AI Agent 研究所.
 
 ### Files
 
