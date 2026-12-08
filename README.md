@@ -1,0 +1,201 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="SplashBar icon"></p>
+
+# SplashBar
+
+**[繁體中文](#繁體中文) · [English](#english)**
+
+A macOS menu bar app that runs the [Splash](https://github.com/incoai/splash) local LLM server as a background service, and shows unified memory usage at a glance.
+
+> SplashBar is an unofficial community tool and is not affiliated with inco.ai or the Splash project.
+
+![menu bar](docs/menubar.png)
+
+---
+
+## 繁體中文
+
+SplashBar 是 macOS 狀態列小程式，把 [Splash](https://github.com/incoai/splash) 本機 LLM 伺服器註冊成背景服務（LaunchAgent），讓你用滑鼠就能開關、切換啟動參數，同時監看統一記憶體。
+
+### 功能
+
+- **服務管理**：註冊、啟動、停止、套用設定、解除註冊，不必再寫 shell 腳本或 `launchctl` 指令
+- **狀態**：已停止／啟動中（模型載入中）／執行中（API 就緒），以及目前 Port 和 Splash 佔用的記憶體
+- **記憶體**：狀態列外圈是記憶體用量環（< 75% 綠、75–90% 橘、≥ 90% 紅），文字可切換顯示 % 或 GB；面板顯示已使用、聯動、已壓縮、macOS 記憶體壓力
+- **Profile**：把一組啟動參數存成 profile，可載入、另存、匯入（JSON）、設為預設
+- **防呆**：啟動時檢查 splash 執行檔是否存在；啟動前檢查 Port 是否被其他程式佔用
+- **登入項目**：可選擇登入時自動開啟 SplashBar、登入時自動啟動 Splash
+
+### 需求
+
+- Apple silicon（M3 或更新），macOS 26 以上（Splash 的需求）
+- 編譯 SplashBar 需要 Xcode（Swift 6）
+
+### 1. 安裝 Splash
+
+用 [Homebrew](https://brew.sh) 安裝 Splash CLI：
+
+```bash
+brew install incoai/tap/splash
+splash --version
+```
+
+預設安裝在 `/opt/homebrew/bin/splash`，SplashBar 也預設用這個路徑。
+
+### 2. 下載模型
+
+**方法 A：讓 Splash 自動下載（最簡單）**
+
+`--model` 指定 Hugging Face 上的模型，冒號後面是 GGUF 量化版本。第一次啟動會自動下載模型和對應的 DFlash2 draft，之後重複使用：
+
+```bash
+splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
+```
+
+看到 `Ready` 後打開 <http://127.0.0.1:8000> 就能聊天。確認沒問題後按 Ctrl+C 停掉，改由 SplashBar 管理。支援的模型見 [Splash 的 Models 說明](https://github.com/incoai/splash#models)。
+
+**方法 B：自己下載到本機資料夾（離線使用、自訂量化版）**
+
+用 Hugging Face CLI（`pip install -U huggingface_hub`，指令是 `hf`）只下載需要的量化檔：
+
+```bash
+hf download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" --local-dir ~/models/Qwen4-35B-A3B-GGUF
+```
+
+然後在 profile 裡用 `--model-dir` 指向下載的 `.gguf` 檔，`--model` 則是 API 回報的名稱：
+
+```
+serve
+--model local/qwen4
+--model-dir $HOME/models/Qwen4-35B-A3B-GGUF/<下載的檔名>.gguf
+```
+
+要視覺功能就再加 `--mmproj <mmproj 檔案>`；不寫 `--draft-model` 時，Splash 會用 Hub 快取裡該模型家族的 draft。詳見 [local model files](https://github.com/incoai/splash/blob/main/docs/models.md#local-model-files)。
+
+> 模型很大（數 GB 到上百 GB），下載前請確認 SSD 空間。
+
+### 3. 安裝 SplashBar
+
+**方法 A：下載編譯好的版本**
+
+1. 到 [Releases](../../releases/latest) 下載 `SplashBar-x.y.zip`，解壓縮後把 `SplashBar.app` 拖到「應用程式」
+2. 這個版本沒有經過 Apple 公證，第一次打開會被 macOS 擋下。請到「系統設定 › 隱私權與安全性」，往下找到 SplashBar，按「強制打開」；或在終端機執行：
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/SplashBar.app
+   ```
+
+編譯好的版本只支援 Apple silicon（arm64），App 本身最低 macOS 15，但 Splash 需要 macOS 26，所以實際上要 macOS 26 以上。除了 Splash 以外不需要安裝其他套件。
+
+**方法 B：自己編譯**
+
+```bash
+git clone https://github.com/<owner>/SplashBar.git
+cd SplashBar
+./build.sh        # 編譯並安裝到 /Applications/SplashBar.app
+open /Applications/SplashBar.app
+```
+
+`./build.sh --no-install` 只編譯到 `build/`，不安裝。
+
+### 4. 使用
+
+1. 點狀態列圖示 →「服務設定…」
+2. 選一個 profile 按「載入」（第一次啟動會自動建立範例 profile），或直接編輯執行檔、Port、參數（一行一個 flag）
+3. 按「儲存並註冊」，回到面板打開開關就會啟動 Splash
+4. 之後改參數按「儲存並套用」，正在執行的 Splash 會自動重新啟動
+
+`examples/profiles/` 有範例 profile，用「匯入 profile…」載入。
+
+### 圖示說明
+
+| 圖示 | 意思 |
+| --- | --- |
+| 青色實心水滴 | Splash 執行中，API 就緒 |
+| 黃色空心水滴 | Splash 啟動中，模型載入中 |
+| 灰色空心水滴 | Splash 已停止 |
+| 外圈綠／橘／紅 | 記憶體使用率 < 75% ／ 75–90% ／ ≥ 90% |
+
+### 檔案位置
+
+| 項目 | 路徑 |
+| --- | --- |
+| 目前設定 | `~/Library/Application Support/SplashBar/config.json` |
+| Profile | `~/Library/Application Support/SplashBar/Profiles/*.json` |
+| LaunchAgent | `~/Library/LaunchAgents/local.splash.plist`（label `local.splash`） |
+| Splash log | `~/Library/Logs/splash.out.log`、`splash.err.log` |
+
+### 解除安裝
+
+在「服務設定…」按「解除註冊…」，關掉「登入時自動開啟」，再刪除 `/Applications/SplashBar.app` 和 `~/Library/Application Support/SplashBar`。
+
+---
+
+## English
+
+### Features
+
+- **Service management** – register, start, stop, apply settings and unregister Splash as a LaunchAgent, no shell scripts or `launchctl` needed
+- **Status** – stopped / starting (model loading) / running (API ready), current port and Splash's memory footprint
+- **Memory** – a ring in the menu bar shows unified memory usage (green < 75%, orange 75–90%, red ≥ 90%), with % or GB text; the panel shows used, wired, compressed and macOS memory pressure
+- **Profiles** – save sets of launch arguments, load, import (JSON) and pick a default
+- **Safety checks** – verifies the `splash` executable on launch and that the port is free before starting
+- **Login items** – optionally open SplashBar and/or start Splash at login
+
+### Requirements
+
+- Apple silicon (M3 or newer) on macOS 26 or later (Splash's requirement)
+- Xcode (Swift 6) to build SplashBar
+
+### 1. Install Splash
+
+```bash
+brew install incoai/tap/splash
+```
+
+### 2. Get a model
+
+**Option A – let Splash download it.** Pass a Hugging Face repo with a GGUF variant after `:`. The first run downloads the model and its matching DFlash2 draft:
+
+```bash
+splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
+```
+
+Open <http://127.0.0.1:8000> once it prints `Ready`, then stop it with Ctrl+C and let SplashBar take over. See the [supported models](https://github.com/incoai/splash#models).
+
+**Option B – download files yourself** (offline use, custom quantizations) with the Hugging Face CLI (`pip install -U huggingface_hub`):
+
+```bash
+hf download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" --local-dir ~/models/Qwen4-35B-A3B-GGUF
+```
+
+Then point a profile at the `.gguf` file with `--model-dir`; `--model` becomes the name the API reports. See [local model files](https://github.com/incoai/splash/blob/main/docs/models.md#local-model-files).
+
+### 3. Install SplashBar
+
+**Option A – download a release.** Get `SplashBar-x.y.zip` from [Releases](../../releases/latest), unzip and move `SplashBar.app` to Applications. The build is not notarized, so macOS blocks the first launch: open **System Settings › Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/SplashBar.app`. The release is Apple silicon (arm64) only; the app needs macOS 15+, and Splash itself needs macOS 26+. Nothing else besides Splash needs to be installed.
+
+**Option B – build from source:**
+
+```bash
+git clone https://github.com/<owner>/SplashBar.git
+cd SplashBar
+./build.sh        # builds and installs /Applications/SplashBar.app
+open /Applications/SplashBar.app
+```
+
+### 4. Use it
+
+Click the menu bar icon → **服務設定… (Service settings)**, load a profile or edit the executable, port and arguments (one flag per line), then **儲存並註冊 (Save & register)**. Turn on the switch in the panel to start Splash. Example profiles are in `examples/profiles/`. The UI is in Traditional Chinese.
+
+### Files
+
+| What | Where |
+| --- | --- |
+| Current settings | `~/Library/Application Support/SplashBar/config.json` |
+| Profiles | `~/Library/Application Support/SplashBar/Profiles/*.json` |
+| LaunchAgent | `~/Library/LaunchAgents/local.splash.plist` (label `local.splash`) |
+| Splash logs | `~/Library/Logs/splash.out.log`, `splash.err.log` |
+
+## License
+
+MIT – see [LICENSE](LICENSE). Splash itself is licensed under Apache-2.0 by its authors.

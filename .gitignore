@@ -1,0 +1,5 @@
+.build/
+build/
+DEVLOG.md
+.DS_Store
+dist/

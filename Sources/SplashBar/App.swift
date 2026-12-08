@@ -1,0 +1,239 @@
+import SwiftUI
+
+@MainActor
+final class Monitor: ObservableObject {
+    @Published var state: SplashService.State = .notLoaded
+    @Published var apiReady = false
+    @Published var memory = MemorySnapshot.read()
+    @Published var splashFootprint: UInt64?
+    @Published var busy = false
+    @Published var config = SplashConfig.load()
+    /// 已註冊的 plist 與目前設定不同，需「套用」才生效。
+    @Published var needsApply = false
+    @Published var serviceError: String?
+    /// 啟動時與每次刷新都檢查 splash 執行檔是否存在。
+    @Published var executableProblem: String?
+
+    init() {
+        if !FileManager.default.fileExists(atPath: SplashConfig.fileURL.path) { try? config.save() }
+        Task { await loop() }
+    }
+
+    private func loop() async {
+        await refresh()
+        if let problem = executableProblem {
+            // 程式啟動時找不到 splash：跳出提示，面板也會持續顯示紅字
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "找不到 Splash"
+            alert.informativeText = problem + "\n\n請確認 Splash 已安裝（brew install splash），或在 SplashBar 的「服務設定…」修改執行檔路徑。"
+            alert.runModal()
+        }
+        while true {
+            try? await Task.sleep(for: .seconds(2))
+            await refresh()
+        }
+    }
+
+    func refresh() async {
+        state = SplashService.state()
+        needsApply = state != .unregistered && !SplashService.installedMatches(config)
+        executableProblem = config.executableProblem
+        memory = MemorySnapshot.read()
+        if case .running(let pid) = state {
+            splashFootprint = MemorySnapshot.treeFootprint(pid: pid)
+            apiReady = await SplashService.apiReady(port: config.port)
+        } else {
+            splashFootprint = nil
+            apiReady = false
+        }
+    }
+
+    func toggle() {
+        let port = config.port
+        let c = config
+        if isRunning {
+            perform { SplashService.stop() }
+        } else {
+            perform {
+                try SplashService.checkExecutable(c)
+                try SplashService.checkPortFree(port)
+                SplashService.start()
+            }
+        }
+    }
+
+    /// 在背景執行會卡住的 launchctl 操作，完成後刷新狀態。
+    private func perform(_ work: @escaping @Sendable () throws -> Void) {
+        busy = true
+        serviceError = nil
+        Task.detached {
+            var message: String?
+            do { try work() } catch { message = error.localizedDescription }
+            try? await Task.sleep(for: .seconds(1))
+            await MainActor.run { self.busy = false; self.serviceError = message }
+            await self.refresh()
+        }
+    }
+
+    /// 依目前設定註冊（或重新註冊）服務。
+    func register() {
+        let c = config
+        perform {
+            try SplashService.checkExecutable(c)
+            try SplashService.checkPortFree(c.port)
+            try SplashService.register(c)
+        }
+    }
+
+    func unregister() {
+        perform { try SplashService.unregister() }
+    }
+
+    /// 儲存設定；apply 為 true 時一併重新註冊服務。
+    func save(_ c: SplashConfig, apply: Bool) {
+        do { try c.save() } catch { serviceError = "儲存設定失敗：\(error.localizedDescription)"; return }
+        config = c
+        if apply { register() } else { Task { await refresh() } }
+    }
+
+    var isRegistered: Bool { state != .unregistered }
+
+    var statusText: String {
+        switch state {
+        case .unregistered: return "未註冊"
+        case .notLoaded: return "未載入"
+        case .stopped: return "已停止"
+        case .running: return apiReady ? "執行中（API 就緒）" : "啟動中（載入模型）"
+        }
+    }
+
+    var statusColor: Color {
+        switch state {
+        case .running: return apiReady ? .green : .orange
+        default: return .secondary
+        }
+    }
+
+    var isRunning: Bool { if case .running = state { return true }; return false }
+}
+
+@main
+struct SplashBarApp: App {
+    @StateObject private var monitor = Monitor()
+    @AppStorage("memoryDisplay") private var display: MemoryDisplay = .percent
+
+    var body: some Scene {
+        Window("Splash 服務設定", id: "settings") {
+            SettingsView().environmentObject(monitor)
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
+
+        MenuBarExtra {
+            PanelView().environmentObject(monitor)
+        } label: {
+            Image(nsImage: StatusIcon.image(fraction: monitor.memory.usedFraction,
+                                            running: monitor.isRunning, ready: monitor.apiReady))
+            Text(display.text(monitor.memory)).monospacedDigit()
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+struct PanelView: View {
+    @EnvironmentObject var m: Monitor
+    @AppStorage("memoryDisplay") private var display: MemoryDisplay = .percent
+    @StateObject private var login = LoginItem()
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Circle().fill(m.statusColor).frame(width: 10, height: 10)
+                Text("Splash").font(.headline)
+                Text(m.statusText).foregroundStyle(.secondary)
+                Spacer()
+                Toggle("", isOn: Binding(get: { m.isRunning }, set: { _ in m.toggle() }))
+                    .toggleStyle(.switch).labelsHidden().disabled(m.busy || !m.isRegistered)
+            }
+            if !m.isRegistered {
+                Button("註冊服務") { m.register() }.disabled(m.busy)
+            } else if m.needsApply {
+                Text(m.isRunning ? "服務設定已變更，套用時會重新啟動 Splash" : "服務設定已變更，尚未套用")
+                    .font(.caption).foregroundStyle(.orange)
+                Button("套用設定") { m.register() }.disabled(m.busy)
+            }
+            if let problem = m.executableProblem {
+                Label(problem + "，請到「服務設定」修正。", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.red).lineLimit(4)
+            }
+            if let err = m.serviceError {
+                Text(err).font(.caption).foregroundStyle(.red).lineLimit(4)
+            }
+            if m.isRunning {
+                row("Port", "\(m.config.port)")
+                row("Splash 占用", m.splashFootprint.map(formatGB) ?? "—")
+            }
+
+            Divider()
+
+            Text("統一記憶體").font(.subheadline.bold())
+            ProgressView(value: m.memory.usedFraction).tint(Color(nsColor: usageNSColor(m.memory.usedFraction)))
+            row("已使用", "\(formatGB(m.memory.used)) / \(formatGB(m.memory.total))")
+            row("聯動 / 已壓縮", "\(formatGB(m.memory.wired)) / \(formatGB(m.memory.compressed))")
+            HStack {
+                Text("記憶體壓力").foregroundStyle(.secondary)
+                Spacer()
+                Text(m.memory.pressure.rawValue).foregroundStyle(pressureColor).bold()
+            }
+
+            HStack {
+                Text("狀態列顯示").foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: $display) {
+                    ForEach(MemoryDisplay.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
+
+            HStack {
+                Text("登入時自動開啟").foregroundStyle(.secondary)
+                Spacer()
+                Toggle("", isOn: Binding(get: { login.enabled }, set: { login.set($0) }))
+                    .toggleStyle(.switch).labelsHidden()
+            }
+            if let err = login.error {
+                Text(err).font(.caption).foregroundStyle(.red)
+            }
+
+            Divider()
+
+            HStack {
+                Button("服務設定…") {
+                    openWindow(id: "settings")
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                Button("開啟 Log") {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: SplashService.outLog))
+                }
+                Spacer()
+                Button("結束") { NSApp.terminate(nil) }
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+        .onAppear { login.refresh() }
+    }
+
+    private var pressureColor: Color { m.memory.pressure.color }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack {
+            Text(k).foregroundStyle(.secondary)
+            Spacer()
+            Text(v).monospacedDigit()
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "arguments": [
+    "serve",
+    "--model",
+    "local/my-model",
+    "--model-dir",
+    "$HOME/models/your-model.gguf"
+  ],
+  "executable": "/opt/homebrew/bin/splash",
+  "name": "Local GGUF",
+  "port": 8000
+}

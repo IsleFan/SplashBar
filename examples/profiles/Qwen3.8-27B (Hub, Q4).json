@@ -1,0 +1,10 @@
+{
+  "arguments" : [
+    "serve",
+    "--model",
+    "unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M"
+  ],
+  "executable" : "/opt/homebrew/bin/splash",
+  "name" : "Qwen3.8-27B (Hub, Q4)",
+  "port" : 8000
+}
