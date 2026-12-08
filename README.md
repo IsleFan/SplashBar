@@ -106,6 +106,35 @@ open /Applications/SplashBar.app
 
 `examples/profiles/` 有範例 profile，用「匯入 profile…」載入。
 
+### 範例：MacBook Pro M5 Max 128 GB 的 profile
+
+`examples/profiles/MacBook Pro M5 Max 128G.json` 是作者在 MacBook Pro M5 Max（128 GB 統一記憶體）上實際使用的設定，跑本機的 Qwen4-35B-A3B（Heretic 微調版，Q8_0 GGUF）加上視覺與 DFlash2 draft。
+
+使用前要先把這三樣檔案放到 `~/models`（路徑可在設定視窗修改）：
+
+| 參數 | 檔案 |
+| --- | --- |
+| `--model-dir` | `~/models/Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf` |
+| `--mmproj` | `~/models/Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf`（視覺） |
+| `--draft-model` | `~/models/Qwen4-35B-A3B-Dflash2`（DFlash2 draft 資料夾） |
+
+參數說明：
+
+| 參數 | 作用 |
+| --- | --- |
+| `--model local/qwen4-heretic` | 使用本機檔案，這是 API 的模型 ID |
+| `--served-model-name qwen4-heretic` + `--announce-served-name` | API 對外回報的模型名稱改成 `qwen4-heretic` |
+| `--max-memory 48G` | Metal 記憶體上限 48 GB，留空間給其他程式 |
+| `--ple-memory 2G` | Qwen4 的 PLE 表只在 RAM 快取 2 GB，其餘從 SSD 讀 |
+| `--max-cache-disk 64G` + `--persistent-cache` | SSD prefix cache 最多 64 GB，重啟後保留 |
+| `--max-context 500000` | 上下文上限 50 萬 tokens |
+| `--kv-format bf16` | KV cache 用 BF16（比預設 INT8 精確，較吃記憶體） |
+| `--cached-states exact` | 快取的遞迴狀態不量化，還原結果完全一致 |
+| `--default-reasoning-effort low` | 請求沒指定時，思考強度預設 low |
+| `--thinking-token-budget 4096` | 思考最多 4096 tokens |
+
+在這台機器上 Splash 實際佔用約 41 GB，系統總使用量約 72 GB。記憶體較小的 Mac 請調低 `--max-memory`、`--max-context`，或改用 Q4 量化版。用「匯入 profile…」選這個檔案即可載入。
+
 ### 圖示說明
 
 | 圖示 | 意思 |
@@ -186,6 +215,10 @@ open /Applications/SplashBar.app
 ### 4. Use it
 
 Click the menu bar icon → **服務設定… (Service settings)**, load a profile or edit the executable, port and arguments (one flag per line), then **儲存並註冊 (Save & register)**. Turn on the switch in the panel to start Splash. Example profiles are in `examples/profiles/`. The UI is in Traditional Chinese.
+
+### Example: MacBook Pro M5 Max 128 GB profile
+
+`examples/profiles/MacBook Pro M5 Max 128G.json` is the author's daily setup on a MacBook Pro M5 Max with 128 GB: a local Qwen4-35B-A3B (Heretic fine-tune, Q8_0 GGUF) with vision and a DFlash2 draft. Put these files under `~/models` first: `Qwen4-35B-A3B-Heretic-GGUF/Qwen4-35B-A3B-Heretic-Q8_0.gguf` (`--model-dir`), `Qwen4-35B-A3B-Heretic-GGUF/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf` (`--mmproj`) and the `Qwen4-35B-A3B-Dflash2` folder (`--draft-model`). It caps Metal memory at 48 GB, keeps a 64 GB persistent SSD cache, allows 500K tokens of context, uses BF16 KV and exact cached states, and defaults to low reasoning effort with a 4096-token thinking budget. Splash uses about 41 GB with it. On smaller Macs lower `--max-memory` and `--max-context`, or use a Q4 quantization.
 
 ### Files
 
