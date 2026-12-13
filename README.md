@@ -24,6 +24,7 @@ Splash 設成背景服務後，每次開關都要打開終端機打 `launchctl` 
 
 - **服務管理**：註冊、啟動、停止、套用設定、解除註冊，不必再寫 shell 腳本或 `launchctl` 指令
 - **狀態**：已停止／啟動中（模型載入中）／執行中（API 就緒），以及目前 Port 和 Splash 佔用的記憶體
+- **SSD 快取**：面板顯示 Splash 快取佔用的磁碟空間，可一鍵清除
 - **記憶體**：狀態列外圈是記憶體用量環（< 75% 綠、75–90% 橘、≥ 90% 紅），文字可切換顯示 % 或 GB；面板顯示已使用、聯動、已壓縮、macOS 記憶體壓力
 - **Profile**：把一組啟動參數存成 profile，可載入、另存、匯入（JSON）、設為預設
 - **防呆**：啟動時檢查 splash 執行檔是否存在；啟動前檢查 Port 是否被其他程式佔用
@@ -137,6 +138,7 @@ open /Applications/SplashBar.app
 | Splash 列 | 狀態燈與文字（已停止／啟動中／執行中），右邊開關啟動或停止 Splash |
 | 模型 | 執行中顯示 API 回報的模型名稱；停止時顯示設定裡的名稱 |
 | Port、Splash 佔用 | 目前的 port，以及 Splash 所有程序加起來佔用的記憶體 |
+| SSD 快取 | Splash 快取（`--persistent-cache`）佔用的磁碟空間；「清除」會清空快取，Splash 執行中時會先確認，然後停止、清除、重新啟動 |
 | 統一記憶體 | 整台 Mac 的已使用量、聯動（被鎖定，主要是 GPU 用的模型權重）、已壓縮，以及 macOS 判斷的記憶體壓力 |
 | 狀態列顯示 | 狀態列文字顯示百分比或 GB |
 | 登入時自動開啟 | 登入 macOS 時自動開 SplashBar |
@@ -242,6 +244,7 @@ With Splash running as a background service, every start or stop meant opening a
 
 - **Service management** – register, start, stop, apply settings and unregister Splash as a LaunchAgent, no shell scripts or `launchctl` needed
 - **Status** – stopped / starting (model loading) / running (API ready), current port and Splash's memory footprint
+- **SSD cache** – the panel shows how much disk Splash's cache uses, with one-click clear
 - **Memory** – a ring in the menu bar shows unified memory usage (green < 75%, orange 75–90%, red ≥ 90%), with % or GB text; the panel shows used, wired, compressed and macOS memory pressure
 - **Profiles** – save sets of launch arguments, load, import (JSON) and pick a default
 - **Safety checks** – verifies the `splash` executable on launch and that the port is free before starting
@@ -331,6 +334,7 @@ The UI is in Traditional Chinese; English names are given in brackets below.
 - **Splash row** – status light and text (stopped / starting / running) and the on/off switch
 - **模型 (Model)** – the model name reported by the API while running, or from your settings when stopped
 - **Port, Splash 占用 (Splash memory)** – the port, and memory used by all Splash processes
+- **SSD 快取 (SSD cache)** – disk used by Splash's cache (`--persistent-cache`); **清除 (Clear)** empties it, and while Splash is running it asks first, then stops Splash, clears and starts it again
 - **統一記憶體 (Unified memory)** – used, wired (locked, mostly GPU model weights), compressed, and macOS memory pressure
 - **狀態列顯示 (Menu bar shows)** – % or GB; **登入時自動開啟 (Open at login)** – launch SplashBar at login
 - Buttons: Service settings, Open log, Quit SplashBar (Splash keeps running)

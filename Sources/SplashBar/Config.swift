@@ -111,6 +111,14 @@ struct SplashConfig: Codable, Equatable {
         return nil
     }
 
+    /// Splash SSD 快取的位置：有 --cache-dir 用它，否則是 Splash 的預設目錄。
+    var cacheDirectory: URL {
+        if let i = arguments.firstIndex(of: "--cache-dir"), i + 1 < arguments.count {
+            return URL(fileURLWithPath: Self.expand(arguments[i + 1]))
+        }
+        return URL(fileURLWithPath: NSHomeDirectory() + "/Library/Caches/Splash/prefix-cache")
+    }
+
     /// 找不到或不可執行時回傳錯誤訊息。
     var executableProblem: String? {
         Self.executableProblem(executable)

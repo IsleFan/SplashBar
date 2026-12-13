@@ -8,6 +8,8 @@ final class Monitor: ObservableObject {
     @Published var runningModel: String?
     @Published var memory = MemorySnapshot.read()
     @Published var splashFootprint: UInt64?
+    /// Splash SSD 快取佔用的磁碟空間。
+    @Published var cacheSize: UInt64 = 0
     @Published var busy = false
     @Published var config = SplashConfig.load()
     /// 已註冊的 plist 與目前設定不同，需「套用」才生效。
@@ -43,6 +45,8 @@ final class Monitor: ObservableObject {
         needsApply = state != .unregistered && !SplashService.installedMatches(config)
         executableProblem = config.executableProblem
         memory = MemorySnapshot.read()
+        let cacheDir = config.cacheDirectory
+        cacheSize = await Task.detached { SplashCache.size(of: cacheDir) }.value
         if case .running(let pid) = state {
             splashFootprint = MemorySnapshot.treeFootprint(pid: pid)
             let api = await SplashService.apiStatus(port: config.port)
@@ -101,6 +105,25 @@ final class Monitor: ObservableObject {
         do { try c.save() } catch { serviceError = "儲存設定失敗：\(error.localizedDescription)"; return }
         config = c
         if apply { register() } else { Task { await refresh() } }
+    }
+
+    /// 清除 SSD 快取。Splash 執行中時先停止、清除後再啟動（執行中刪檔不會釋放空間）。
+    func clearCache() {
+        let dir = config.cacheDirectory
+        let wasRunning = isRunning
+        perform {
+            if wasRunning {
+                SplashService.stop()
+                for _ in 0..<150 {
+                    if case .running = SplashService.state() { usleep(100_000) } else { break }
+                }
+                if case .running = SplashService.state() {
+                    throw SplashService.ServiceError(message: "Splash 沒有停止，快取未清除。")
+                }
+            }
+            try SplashCache.clear(dir)
+            if wasRunning { SplashService.start() }
+        }
     }
 
     var isRegistered: Bool { state != .unregistered }
@@ -192,6 +215,14 @@ struct PanelView: View {
                 row("Port", "\(m.config.port)")
                 row("Splash 占用", m.splashFootprint.map(formatGB) ?? "—")
             }
+            HStack {
+                Text("SSD 快取").foregroundStyle(.secondary)
+                Spacer()
+                Text(formatGB(m.cacheSize)).monospacedDigit()
+                Button("清除") { confirmClearCache() }
+                    .controlSize(.small).disabled(m.busy || m.cacheSize == 0)
+                    .help(m.config.cacheDirectory.path)
+            }
 
             Divider()
 
@@ -244,6 +275,21 @@ struct PanelView: View {
     }
 
     private var pressureColor: Color { m.memory.pressure.color }
+
+    /// Splash 執行中時清除快取會重啟服務、中斷進行中的請求，先確認。
+    private func confirmClearCache() {
+        if m.isRunning {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "清除 Splash 快取？"
+            alert.informativeText = "Splash 正在執行，清除時會重新啟動服務，進行中的請求會中斷。"
+            alert.addButton(withTitle: "清除並重新啟動")
+            alert.addButton(withTitle: "取消")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        m.clearCache()
+    }
 
     private func row(_ k: String, _ v: String) -> some View {
         HStack {
