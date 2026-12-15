@@ -17,6 +17,9 @@ final class Monitor: ObservableObject {
     @Published var serviceError: String?
     /// 啟動時與每次刷新都檢查 splash 執行檔是否存在。
     @Published var executableProblem: String?
+    /// Profiles 資料夾裡的所有 profile（面板下拉選單用）。
+    @Published var profiles: [SplashProfile] = []
+    private var lastLogCleanup = Date.distantPast
 
     init() {
         if !FileManager.default.fileExists(atPath: SplashConfig.fileURL.path) { try? config.save() }
@@ -44,6 +47,11 @@ final class Monitor: ObservableObject {
         state = SplashService.state()
         needsApply = state != .unregistered && !SplashService.installedMatches(config)
         executableProblem = config.executableProblem
+        profiles = SplashProfile.all()
+        if Date().timeIntervalSince(lastLogCleanup) > SplashLogs.checkInterval {
+            lastLogCleanup = Date()
+            Task.detached { SplashLogs.cleanUp() }
+        }
         memory = MemorySnapshot.read()
         let cacheDir = config.cacheDirectory
         cacheSize = await Task.detached { SplashCache.size(of: cacheDir) }.value
@@ -113,11 +121,7 @@ final class Monitor: ObservableObject {
         let wasRunning = isRunning
         perform {
             if wasRunning {
-                SplashService.stop()
-                for _ in 0..<150 {
-                    if case .running = SplashService.state() { usleep(100_000) } else { break }
-                }
-                if case .running = SplashService.state() {
+                do { try SplashService.stopAndWait() } catch {
                     throw SplashService.ServiceError(message: "Splash 沒有停止，快取未清除。")
                 }
             }
@@ -125,6 +129,27 @@ final class Monitor: ObservableObject {
             if wasRunning { SplashService.start() }
         }
     }
+
+    /// 切換到另一個 profile：存成目前設定，停止舊的 Splash（釋放記憶體）後用新設定註冊並啟動。
+    func switchTo(_ p: SplashProfile) {
+        var new = config
+        new.apply(p)
+        let c = new
+        do { try c.save() } catch { serviceError = "儲存設定失敗：\(error.localizedDescription)"; return }
+        config = c
+        perform {
+            try SplashService.checkExecutable(c)
+            do { try SplashService.stopAndWait() } catch {
+                throw SplashService.ServiceError(message: "舊的 Splash 沒有停止，沒有切換。")
+            }
+            try SplashService.checkPortFree(c.port)
+            try SplashService.register(c)
+            SplashService.start()
+        }
+    }
+
+    /// 與目前設定相同的 profile 名稱。
+    var currentProfile: String? { profiles.first { config.matches($0) }?.name }
 
     var isRegistered: Bool { state != .unregistered }
 
@@ -183,6 +208,7 @@ struct PanelView: View {
     @AppStorage("memoryDisplay") private var display: MemoryDisplay = .percent
     @StateObject private var login = LoginItem()
     @Environment(\.openWindow) private var openWindow
+    @State private var pick = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -207,6 +233,18 @@ struct PanelView: View {
             }
             if let err = m.serviceError {
                 Text(err).font(.caption).foregroundStyle(.red).lineLimit(4)
+            }
+            if !m.profiles.isEmpty {
+                HStack {
+                    Picker("", selection: Binding(get: { selectedProfile }, set: { pick = $0 })) {
+                        ForEach(m.profiles) { p in
+                            Text(p.name == m.currentProfile ? "\(p.name)（使用中）" : p.name).tag(p.name)
+                        }
+                    }
+                    .labelsHidden()
+                    Button(m.isRunning ? "切換" : "啟動") { confirmSwitch() }
+                        .disabled(m.busy || (m.isRunning && selectedProfile == m.currentProfile))
+                }
             }
             if let model = m.runningModel ?? m.config.modelName {
                 row("模型", model)
@@ -275,6 +313,26 @@ struct PanelView: View {
     }
 
     private var pressureColor: Color { m.memory.pressure.color }
+
+    /// 下拉選單選中的 profile：沒選過就顯示使用中的那個。
+    private var selectedProfile: String {
+        m.profiles.contains { $0.name == pick } ? pick : (m.currentProfile ?? m.profiles.first?.name ?? "")
+    }
+
+    /// Splash 執行中時切換會中斷進行中的請求並重新載入模型，先確認。
+    private func confirmSwitch() {
+        guard let p = m.profiles.first(where: { $0.name == selectedProfile }) else { return }
+        if m.isRunning {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = "切換到「\(p.name)」？"
+            alert.informativeText = "目前的 Splash 會停止並釋放記憶體，再用新的 profile 啟動並載入模型；進行中的請求會中斷。"
+            alert.addButton(withTitle: "切換")
+            alert.addButton(withTitle: "取消")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        m.switchTo(p)
+    }
 
     /// Splash 執行中時清除快取會重啟服務、中斷進行中的請求，先確認。
     private func confirmClearCache() {

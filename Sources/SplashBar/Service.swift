@@ -100,6 +100,16 @@ enum SplashService {
         _ = run(["kill", "SIGTERM", target])
     }
 
+    /// 停止 Splash 並等它真的結束（記憶體釋放），最多 15 秒；沒停下來就丟錯。
+    static func stopAndWait() throws {
+        guard case .running = state() else { return }
+        stop()
+        for _ in 0..<150 {
+            if case .running = state() { usleep(100_000) } else { return }
+        }
+        throw ServiceError(message: "Splash 沒有停止。")
+    }
+
     /// 查 /v1/models：有回應才算就緒（模型載入期間程序已在跑，但 API 還沒起來），
     /// 並取第一個模型 id（即 API 對外的模型名稱）。
     static func apiStatus(port: Int) async -> (ready: Bool, model: String?) {

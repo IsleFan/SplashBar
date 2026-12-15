@@ -118,8 +118,9 @@ open /Applications/SplashBar.app
 **日常使用**
 
 - 開關 Splash：點狀態列圖示，切換面板最上面的開關
-- 換模型或改參數：「服務設定…」→ 載入另一個 profile 或修改參數 →「儲存並套用」，正在執行的 Splash 會自動重新啟動
-- 看 Splash 輸出：面板的「開啟 Log」
+- 換模型：在面板的 profile 下拉選單選另一個，按「切換」。SplashBar 會先停止目前的 Splash、等記憶體釋放，再用新的 profile 啟動；Splash 沒在跑時按鈕是「啟動」
+- 改參數：「服務設定…」→ 載入 profile 或修改參數 →「儲存並套用」，正在執行的 Splash 會自動重新啟動
+- 看 Splash 輸出：面板的「開啟 Log」。Log 每天封存到 `~/Library/Logs/SplashBar/` 並清空（超過 20 MB 時提前），封存超過 7 天自動刪除
 
 ### 畫面說明
 
@@ -136,6 +137,7 @@ open /Applications/SplashBar.app
 | 區塊 | 說明 |
 | --- | --- |
 | Splash 列 | 狀態燈與文字（已停止／啟動中／執行中），右邊開關啟動或停止 Splash |
+| Profile 選單 | 列出所有 profile，目前設定標「（使用中）」；選一個按「切換」（執行中會先確認，因為進行中的請求會中斷）或「啟動」 |
 | 模型 | 執行中顯示 API 回報的模型名稱；停止時顯示設定裡的名稱 |
 | Port、Splash 佔用 | 目前的 port，以及 Splash 所有程序加起來佔用的記憶體 |
 | SSD 快取 | Splash 快取（`--persistent-cache`）佔用的磁碟空間；「清除」會清空快取，Splash 執行中時會先確認，然後停止、清除、重新啟動 |
@@ -227,6 +229,7 @@ hf download RadixArk/Qwen4-35B-A3B-Dflash2 --local-dir ~/models/Qwen4-35B-A3B-Df
 | Profile | `~/Library/Application Support/SplashBar/Profiles/*.json` |
 | LaunchAgent | `~/Library/LaunchAgents/local.splash.plist`（label `local.splash`） |
 | Splash log | `~/Library/Logs/splash.out.log`、`splash.err.log` |
+| 封存的 log | `~/Library/Logs/SplashBar/`（保留 7 天） |
 
 ### 解除安裝
 
@@ -318,8 +321,9 @@ The UI is in Traditional Chinese; English names are given in brackets below.
 **Day to day**
 
 - Start or stop Splash with the switch at the top of the panel
-- To change model or flags: Service settings → load another profile or edit → **儲存並套用 (Save & apply)**; a running Splash restarts automatically
-- **開啟 Log (Open log)** shows Splash's output
+- To change model: pick another profile in the panel's drop-down and click **切換 (Switch)**. SplashBar stops the current Splash, waits for its memory to be freed, then starts the new profile (the button reads **啟動 (Start)** when Splash isn't running)
+- To change flags: Service settings → load a profile or edit → **儲存並套用 (Save & apply)**; a running Splash restarts automatically
+- **開啟 Log (Open log)** shows Splash's output. Logs are archived daily to `~/Library/Logs/SplashBar/` and emptied (earlier if over 20 MB); archives older than 7 days are deleted
 
 ### Screens
 
@@ -332,6 +336,7 @@ The UI is in Traditional Chinese; English names are given in brackets below.
 <img src="docs/panel.png" width="300" alt="panel">
 
 - **Splash row** – status light and text (stopped / starting / running) and the on/off switch
+- **Profile drop-down** – all profiles, the current one marked **（使用中）(in use)**; pick one and click **切換 (Switch)** (asks first while running, since requests in progress are cut off) or **啟動 (Start)**
 - **模型 (Model)** – the model name reported by the API while running, or from your settings when stopped
 - **Port, Splash 占用 (Splash memory)** – the port, and memory used by all Splash processes
 - **SSD 快取 (SSD cache)** – disk used by Splash's cache (`--persistent-cache`); **清除 (Clear)** empties it, and while Splash is running it asks first, then stops Splash, clears and starts it again
@@ -380,6 +385,7 @@ Sources: [synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthet
 | Profiles | `~/Library/Application Support/SplashBar/Profiles/*.json` |
 | LaunchAgent | `~/Library/LaunchAgents/local.splash.plist` (label `local.splash`) |
 | Splash logs | `~/Library/Logs/splash.out.log`, `splash.err.log` |
+| Archived logs | `~/Library/Logs/SplashBar/` (kept 7 days) |
 
 ## License
 

@@ -99,6 +99,11 @@ struct SplashConfig: Codable, Equatable {
         port = p.port
     }
 
+    /// 目前設定是否就是這個 profile 的內容（用來標示「使用中」）。
+    func matches(_ p: SplashProfile) -> Bool {
+        executable == p.executable && arguments == p.arguments && port == p.port
+    }
+
     func profile(named name: String) -> SplashProfile {
         SplashProfile(name: name, executable: executable, arguments: arguments, port: port)
     }
